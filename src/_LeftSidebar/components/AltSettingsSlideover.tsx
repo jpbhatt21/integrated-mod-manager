@@ -18,6 +18,7 @@ import { exportConfig } from "@/utils/utils";
 import { INIT_DONE, SAVED_LANG, SETTINGS, SOURCE, store, TARGET, TEXT_DATA, XXMI_MODE } from "@/utils/vars";
 import { Separator } from "@radix-ui/react-separator";
 import { open } from "@tauri-apps/plugin-dialog";
+import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { useAtom, useAtomValue } from "jotai";
 import {
 	AppWindowIcon,
@@ -132,6 +133,7 @@ function SettingsSlideover({ leftSidebarOpen }: { leftSidebarOpen: boolean }) {
 	const [settings, setSettings] = useAtom(SETTINGS);
 	const scrollTimer = useRef<number>(null);
 	const [alertOpen, setAlertOpen] = useState(false);
+	const [gameBananaLoginStatus, setGameBananaLoginStatus] = useState<"idle" | "opened">("idle");
 	const [langAlertData, setLangAlertData] = useState({ prev: "en", new: "en" } as {
 		prev: keyof typeof TEXT;
 		new: keyof typeof TEXT;
@@ -165,6 +167,25 @@ function SettingsSlideover({ leftSidebarOpen }: { leftSidebarOpen: boolean }) {
 		} catch (error) {
 			addToast({ type: "error", message: textData._Toasts.ErrorImporting });
 		}
+	};
+	const openGameBananaLogin = async () => {
+		const existing = await WebviewWindow.getByLabel("gamebanana-login");
+		if (existing) {
+			await existing.show();
+			await existing.setFocus();
+			setGameBananaLoginStatus("opened");
+			return;
+		}
+
+		const loginWindow = new WebviewWindow("gamebanana-login", {
+			url: "https://gamebanana.com/login",
+			title: "Sign in to GameBanana",
+			width: 960,
+			height: 760,
+			resizable: true,
+		});
+		loginWindow.once("tauri://created", () => setGameBananaLoginStatus("opened"));
+		loginWindow.once("tauri://error", () => setGameBananaLoginStatus("idle"));
 	};
 	const options = [
 		{
@@ -553,6 +574,25 @@ function SettingsSlideover({ leftSidebarOpen }: { leftSidebarOpen: boolean }) {
 						/>
 					</SettingRow>
 				</>
+			),
+		},
+		{
+			key: "gamebanana",
+			label: "GameBanana",
+			icon: Globe2,
+			content: (
+				<SettingRow label="Account">
+					<div className="flex w-full items-center gap-2 pr-2">
+						<Button
+							onClick={openGameBananaLogin}
+							className="h-9 flex-1 bg-input/25 text-accent hover:text-background"
+							variant="ghost"
+						>
+							{gameBananaLoginStatus === "opened" ? "Open GameBanana login" : "Sign in to GameBanana"}
+						</Button>
+						<span className="text-xs text-muted-foreground">{gameBananaLoginStatus === "opened" ? "Login window open" : "Not connected"}</span>
+					</div>
+				</SettingRow>
 			),
 		},
 		{
