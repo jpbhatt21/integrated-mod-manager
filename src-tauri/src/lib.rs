@@ -4,11 +4,12 @@ use reqwest::Client;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::fs::{remove_file, File};
+use std::hash::{Hash, Hasher};
 use std::io::{BufWriter, Write};
 use std::path::Path;
 use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 use tauri::Emitter;
 use tauri::Manager;
@@ -195,6 +196,22 @@ fn clean_folder_before_extraction(
 
 static SESSION_ID: AtomicU64 = AtomicU64::new(0);
 static DOWNLOAD_COUNTS: Lazy<Mutex<HashMap<String, u64>>> = Lazy::new(|| Mutex::new(HashMap::new()));
+static EXTRACTION_LOCKS: Lazy<Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>> =
+    Lazy::new(|| Mutex::new(HashMap::new()));
+
+fn extraction_lock(save_path: &str) -> Arc<tokio::sync::Mutex<()>> {
+    let mut locks = EXTRACTION_LOCKS.lock().unwrap();
+    locks
+        .entry(save_path.to_owned())
+        .or_insert_with(|| Arc::new(tokio::sync::Mutex::new(())))
+        .clone()
+}
+
+fn unique_download_name(file_name: &str, key: &str) -> String {
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    key.hash(&mut hasher);
+    format!("{}_{}", file_name, hasher.finish())
+}
 
 const MIME_EXTENSIONS: &[(&str, &str)] = &[
     ("image/jpeg", "jpg"),
@@ -327,6 +344,8 @@ async fn extract_archive(
     let file_path = Path::new(&file_path);
     let save_path = save_path.as_str();
     let file_name = file_name.as_str();
+
+    let _extraction_guard = extraction_lock(save_path).lock().await;
 
     // Clean folder before extraction
     println!("Cleaning folder before extracting archive");
@@ -471,9 +490,10 @@ async fn download_and_unzip(
         .to_owned();
 
     let file_name = if !ext.is_empty() {
-        format!("{}.{}", file_name, ext)
+        let base_name = if emit { unique_download_name(&file_name, &key) } else { file_name.clone() };
+        format!("{}.{}", base_name, ext)
     } else {
-        file_name
+        if emit { unique_download_name(&file_name, &key) } else { file_name }
     };
     println!("test4");
 
