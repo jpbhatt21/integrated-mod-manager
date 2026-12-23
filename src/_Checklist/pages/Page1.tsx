@@ -116,7 +116,7 @@ function Page1({ setPage }: { setPage: (page: number) => void }) {
 							{LANG_LIST.map((lang, index) => (
 								<div
 									key={lang.Code}
-									className={`hover:brightness-110 group hover:scale-125 bg-accent/20 px-1 rounded-sm -mt-2 flex-col flex items-center justify-center gap-1 text-sm duration-300 cursor-pointerx select-none`}
+									className={`hover:brightness-110 group hover:scale-125 bg-accent/20 px-1 rounded-sm -mt-2 flex-col flex items-center justify-center gap-1 text-sm duration-300 cursor-pointer select-none`}
 									style={{
 										background: selectedIndex == index ? "" : "#0000",
 										scale: selectedIndex == index ? "1.25" : "",
@@ -150,7 +150,7 @@ function Page1({ setPage }: { setPage: (page: number) => void }) {
 										className="w-8 h-8 duration-300"
 									/>
 									<span
-										className="text-accent group-hover:opacity-50 whitespace-nowrap absolute mt-16 overflow-hidden duration-300 opacity-0"
+										className="text-accent opacity-70 group-hover:opacity-100 whitespace-nowrap absolute mt-16 overflow-hidden duration-300"
 										style={{
 											opacity: selectedIndex == index ? "1" : "",
 											scale: selectedIndex == index ? "0.8" : "0.7",
