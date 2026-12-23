@@ -34,5 +34,12 @@ export function toInternal<T extends string | null | undefined>(p: T): T {
 
 /** Convert an internal "\\" path into the OS-native form. */
 export function toFs<T extends string | null | undefined>(p: T): T {
-	return (typeof p === "string" ? p.replaceAll("\\", NATIVE_SEP) : p) as T;
+	if (typeof p === "string") {
+		let s: string = p;
+		if (NATIVE_SEP === "/" && /^[zZ]:[\\/]/.test(s)) {
+			s = s.slice(2);
+		}
+		return s.replaceAll("\\", NATIVE_SEP) as T;
+	}
+	return p;
 }
